@@ -367,6 +367,14 @@ def numbers():
         put(f"pb.ctrl.{c_}.B", KB / sB, 1, "rv_controllers.csv")
         put(f"pb.ctrl.{c_}.Cg", 125 * cfg.BATT_COST_COMMUNITY_AUD_PER_KWH / sC, 1, "rv_controllers.csv")
         put(f"pb.ctrl.{c_}.Cn", 125 * cfg.BATT_COST_COMMUNITY_NET_AUD_PER_KWH / sC, 1, "rv_controllers.csv")
+    # NextGen: groups of 10 homes x 5 kWh = 50 kWh; savings already scaled to a year (ngs) or full year (ng)
+    for tag in ("ngs", "ng"):
+        for t in ("flat", "tou", "dem", "dem24"):
+            for mode in ("rule", "lp"):
+                sB, sC = REG[f"{tag}.dc.{t}.{mode}.B"][0] * 1000, REG[f"{tag}.dc.{t}.{mode}.C"][0] * 1000
+                put(f"npv.{tag}.{t}.{mode}.B", (sB * aL - 50 * cfg.BATT_COST_HOME_AUD_PER_KWH) / 1000, 0, f"{tag}_main.csv")
+                put(f"npv.{tag}.{t}.{mode}.Cg", (sC * aL - 50 * cfg.BATT_COST_COMMUNITY_AUD_PER_KWH) / 1000, 0, f"{tag}_main.csv")
+                put(f"npv.{tag}.{t}.{mode}.Cn", (sC * aL - 50 * cfg.BATT_COST_COMMUNITY_NET_AUD_PER_KWH) / 1000, 0, f"{tag}_main.csv")
     # years: intervals
     for _, r in yr.iterrows():
         if r.tariff == "tou" and r.quantity == "d_peak_pct":
@@ -413,7 +421,7 @@ def numbers():
     put("rng.spreadloss.C", 100 * (1 - REG["ct.1.C.spread.sav"][0] / REG["ct.1.C.lp.sav"][0]), 0, "controllers_all.csv")
     put("rng.jitcaploss.C", 100 * (1 - REG["ct.1.C.jit_cap.sav"][0] / REG["ct.1.C.lp.sav"][0]), 0, "controllers_all.csv")
     for k, src_ in (("pk.dem24.1.Clp", "peak_change.csv"), ("pk.dem24.3.Clp", "peak_change.csv"), ("ct.1.C.lp_minpeak.peak", "controllers_all.csv"),
-                    ("ct.3.C.lp_minpeak.peak", "controllers_all.csv"), ("st.pv3.capBill.d", "stats_tests.csv"),
+                    ("ct.3.C.lp_minpeak.peak", "controllers_all.csv"), ("st.pv3.capBill.d", "stats_tests.csv"), ("st.pv3.dcapBill.d", "stats_tests.csv"),
                     ("ngs.pk.dem24.Clp", "ngs_main.csv"), ("ngs.ct.C.lp_minpeak.peak", "ngs_controllers.csv")):
         put("abs." + k, abs(REG[k][0]), 1, src_)
     allbe = lambda ts: [REG[f"ec.{t}.{pv}.{m}.be"][0] for t in ts for pv in ("1", "3") for m in ("rule", "lp")]
@@ -421,6 +429,20 @@ def numbers():
     put("rng.be.energy.max", max(allbe(("flat", "tou"))), 2, "economics2.csv")
     put("rng.be.demand.min", min(allbe(("dem", "dem24"))), 2, "economics2.csv")
     put("rng.be.demand.max", max(allbe(("dem", "dem24"))), 2, "economics2.csv")
+    # why the day-ahead caps lower the bill at PV x3: change in grid import, export and charging energy (kWh per group-year)
+    from analysis_lib import load as _load, paired as _paired, diff as _diff
+    rv = _load("rv_ctrl_")
+    for c_, k_ in (("C_mpc_react_persist_capP100", "capP100"), ("C_mpc_react_persist_dcap", "dcap")):
+        for q in ("import_kwh", "export_kwh", "chg_energy_kwh"):
+            t_ = _paired(rv, q, _diff(c_, "C_mpc_react_persist"))
+            for _, r_ in t_.iterrows():
+                put(f"capx.{pvk(r_.pv)}.{k_}.{q.split('_')[0]}", r_["mean"], 0, "results/v2/rv_ctrl_*.csv")
+    # the same ranges per PV scale (Table tab:econ shows PV x1 only)
+    for pv in ("1", "3"):
+        for grp, ts in (("energy", ("flat", "tou")), ("demand", ("dem", "dem24"))):
+            v = [REG[f"ec.{t}.{pv}.{m}.be"][0] for t in ts for m in ("rule", "lp")]
+            put(f"rng.be.pv{pv}.{grp}.min", min(v), 2, "economics2.csv")
+            put(f"rng.be.pv{pv}.{grp}.max", max(v), 2, "economics2.csv")
     put("rng.chgshare", 100 * REG["ct.1.C.lp.chgkw"][0] / REG["pkw.1.A"][0], 0, "controllers_all.csv, peak_change.csv")
 
     # ---- run times (minutes) ----

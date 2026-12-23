@@ -84,7 +84,7 @@ def fig_day():
               ("(B) Same cost, single-maximum remedies", [("C_lp_minpeak", C["green"], "-", "Community, peak-minimising", "^"),
                                                          ("C_lp_cap", "#8a7a00", "--", "Community, import cap", "d")]),
               ("(C) Even-rate top-up", [("C_spread", C["purple"], "-", "Community, spread top-up", "x")])]
-    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.3), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(7.1, 3.6), sharey=True)
     for ax, (ttl, series) in zip(axes, panels):
         ax.axvspan(cfg.TOU_PEAK_START_H, cfg.TOU_PEAK_END_H, color="#e6e6e6", lw=0, label="Peak-price window")
         ax.step(t, flows["A"][sl] / H, where="post", color="k", lw=2.2, label="No battery")
@@ -94,7 +94,7 @@ def fig_day():
         ax.set_xticks(range(0, 25, 6))
         ax.set_xlabel("Hour of day")
         ax.set_title(ttl, fontsize=9)
-        ax.legend(frameon=False, fontsize=7, loc="upper left")
+        ax.legend(frameon=False, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=1)
     axes[0].set_ylabel("Group import (kW)")
     fig.suptitle(f"{dates[day].strftime('%a %d %b %Y')}: 25 homes, 5 kWh per home, ToU tariff", fontsize=9, y=1.02)
     fig.tight_layout()
@@ -241,7 +241,7 @@ def fig_remedies(main, ctrl):
 def fig_decomp(main):
     sv = T30.table_savings(main)
     tars = ["flat", "tou", "tou_demand", "tou_demand24"]
-    fig, axes = plt.subplots(2, 2, figsize=(8.0, 5.0), sharey="row")
+    fig, axes = plt.subplots(2, 2, figsize=(7.1, 4.8), sharey="row")
     for c, mode in enumerate(("rule", "lp")):
         for r, pvs in enumerate(cfg.PV_SCALES):
             ax = axes[r, c]
@@ -255,7 +255,7 @@ def fig_decomp(main):
             pos = pos + comp["billing_effect"]
             ax.bar(x, comp["pooling_effect"], 0.6, bottom=pos, color=C["C"], label="+ pooling the storage (= C)")
             ax.set_xticks(x)
-            ax.set_xticklabels([TL[t].replace("demand (15-21h)","demand\n(15-21h)").replace("demand (24 h)","demand\n(24 h)") for t in tars], fontsize=6.5)
+            ax.set_xticklabels([TL[t].replace("demand (15-21h)","demand\n(15-21h)").replace("demand (24 h)","demand\n(24 h)") for t in tars], fontsize=7.5)
             if c == 0:
                 ax.set_ylabel(f"PV x{pvs:g}\nSaving (A$ thousand per year)")
             if r == 0:
@@ -375,7 +375,9 @@ def fig_tail():
              ("lp_cap", "Cost-min.\nimport cap"), ("spread", "Spread\ntop-up"), ("mpc_react_persist", "Day-ahead"),
              ("mpc_react_persist_capP100", "Day-ahead, cap at\nlast year's peak"), ("mpc_react_persist_dcap", "Day-ahead, cap at\nyesterday's max."),
              ("DEM24", "Cost-min., 24 h\ndemand charge")]
-    fig, axes = plt.subplots(1, 2, figsize=(10.0, 3.9), sharey=True)
+    # horizontal bars at the printed width (7.1 in = full text width in Frontiers), so labels are horizontal and fonts print at size
+    fig, axes = plt.subplots(1, 2, figsize=(7.1, 4.0), sharey=True)
+    y = np.arange(len(items))[::-1]
     for ax, pvs in zip(axes, cfg.PV_SCALES):
         for j, (q, col, lab) in enumerate((("d_peak_pct", C["C"], "Annual maximum"), ("d_p99_pct", C["sky"], "99th percentile"))):
             rows = []
@@ -387,13 +389,14 @@ def fig_tail():
                     g = t[(t.pv == pvs) & (t.who == "C") & (t.ctrl == c) & (t.quantity == q)]
                 rows.append(g.iloc[0][["mean", "lo", "hi"]])
             g = pd.DataFrame(rows).astype(float)
-            ax.bar(np.arange(len(items)) + (j - 0.5) * 0.4, g["mean"], 0.38, yerr=errbars(g), color=col, label=lab, error_kw=dict(lw=0.8, capsize=1.5))
-        ax.axhline(0, color="k", lw=0.6)
-        ax.set_xticks(range(len(items)))
-        ax.set_xticklabels([i[1] for i in items], rotation=60, ha="right", fontsize=7)
+            ax.barh(y - (j - 0.5) * 0.4, g["mean"], 0.38, xerr=errbars(g), color=col, label=lab, error_kw=dict(lw=0.8, capsize=1.5))
+        ax.axvline(0, color="k", lw=0.6)
+        ax.set_yticks(y)
+        ax.set_yticklabels([i[1].replace("\n", " ") for i in items], fontsize=8)
+        ax.tick_params(axis="x", labelsize=8)
+        ax.set_xlabel("Change in group import vs no battery (%)", fontsize=8)
         ax.set_title(f"({'AB'[list(cfg.PV_SCALES).index(pvs)]}) PV x{pvs:g}", fontsize=9)
-    axes[0].set_ylabel("Change in group import\nvs no battery (%)")
-    axes[0].legend(frameon=False, fontsize=8)
+    axes[1].legend(frameon=False, fontsize=8, loc="lower right")
     fig.tight_layout()
     save(fig, "fig5_tail")
 
