@@ -1,8 +1,7 @@
 # Community versus individual batteries for PV households
 
 Code, configuration, tests and result files for the paper "Community versus individual batteries for PV
-households: how control, tariff design and billing shape imports at a shared connection and savings in a simulation
-study on Australian data" (in preparation).
+households: how control, tariffs and billing shape peak imports and savings" (in preparation).
 The manuscript sources (`paper/`), the review documents and the superseded first version (`legacy/`) are private and not part of
 the public repository; `make all` skips the paper build when `paper/` is absent.
 

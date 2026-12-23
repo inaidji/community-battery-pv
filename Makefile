@@ -41,8 +41,8 @@ numbers:         ## LaTeX tables and number macros generated from results/
 
 paper:           ## private; needs a TeX installation. Builds main.pdf, supplementary.pdf and the Frontiers version (skipped if paper/ is absent)
 	@if [ ! -f paper/main.tex ]; then echo "paper/ not present (public repository): skipping the paper build"; exit 0; fi; \
-	cd paper && pdflatex -interaction=nonstopmode main >/dev/null && bibtex main >/dev/null && pdflatex -interaction=nonstopmode main >/dev/null && pdflatex -interaction=nonstopmode main >/dev/null && \
-	pdflatex -interaction=nonstopmode supplementary >/dev/null && \
+	cd paper && $(PY) count_words.py && pdflatex -interaction=nonstopmode supplementary >/dev/null && pdflatex -interaction=nonstopmode supplementary >/dev/null && \
+	pdflatex -interaction=nonstopmode main >/dev/null && bibtex main >/dev/null && pdflatex -interaction=nonstopmode main >/dev/null && pdflatex -interaction=nonstopmode main >/dev/null && \
 	$(PY) make_frontiers.py && cd frontiers && pdflatex -interaction=nonstopmode frontiers >/dev/null && bibtex frontiers >/dev/null && pdflatex -interaction=nonstopmode frontiers >/dev/null && pdflatex -interaction=nonstopmode frontiers >/dev/null
 
 check:           ## every number in the paper text must be traceable to results/; results must match the current code
